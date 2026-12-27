@@ -933,3 +933,14 @@ async def test_config_view_reports_growthbooks_shared_app_server_as_not_enforced
 
     assert payload["experimentalSharedAppServer"] is True
     assert payload["experimentalSharedAppServerEnforced"] is False
+
+
+def test_config_view_projects_transcribe_provider_defaults() -> None:
+    config = project_config_view(build_test_vibe_config())
+    wire = config.model_dump(mode="json", by_alias=True)
+    assert config.active_transcribe_model == "voxtral-realtime"
+    assert wire["activeTranscribeModel"] == "voxtral-realtime"
+    assert wire["defaultTranscribeModel"] == "voxtral-realtime"
+    assert wire["transcribeModels"] == ["voxtral-realtime"]
+    assert [m["alias"] for m in wire["transcribeModelOptions"]] == ["voxtral-realtime"]
+    assert wire["transcribeProviders"][0]["name"] == "mistral"

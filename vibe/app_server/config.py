@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import Field
 
@@ -169,7 +169,11 @@ class ConfigView(ProtocolModel):
     # environment for every other setting.
     experimental_shared_app_server_enforced: bool = False
     models: list[ModelConfigView]
+    active_transcribe_model: str = ""
+    default_transcribe_model: str = ""
+    transcribe_providers: list[dict[str, Any]] = Field(default_factory=list)
     transcribe_models: list[str]
+    transcribe_model_options: list[dict[str, Any]] = Field(default_factory=list)
     tts_models: list[str]
     transcription: TranscriptionConfigView
     speech: SpeechConfigView
