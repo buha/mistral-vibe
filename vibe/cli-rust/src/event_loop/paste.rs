@@ -9,6 +9,10 @@ use crate::{config, input};
 
 /// Hand `text` to the focused surface; the rail leaves first, then the surface it uncovers takes it.
 pub fn route(app: &mut App, client: &Arc<Client>, text: String) {
+    if app.voice_app.custom_open {
+        crate::voice_app::handle_paste(app, &text);
+        return;
+    }
     match app.focus() {
         // These surfaces take no text input and hide the composer; the paste is dropped.
         Focus::Trust

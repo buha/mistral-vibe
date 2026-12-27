@@ -5,7 +5,7 @@ pub mod banners;
 pub mod failure;
 mod initialize;
 mod launch;
-mod reads;
+pub(crate) mod reads;
 mod trust;
 
 use std::sync::{Arc, OnceLock};

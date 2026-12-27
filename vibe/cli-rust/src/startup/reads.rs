@@ -61,7 +61,7 @@ pub(super) async fn read_config(client: &Arc<Client>, cwd: Option<String>) -> Co
     }
 }
 
-fn transcription(view: AudioView) -> TranscriptionConfig {
+pub(crate) fn transcription(view: AudioView) -> TranscriptionConfig {
     TranscriptionConfig {
         name: view.model.name.unwrap_or_default(),
         sample_rate: view.model.sample_rate.unwrap_or(16000),
