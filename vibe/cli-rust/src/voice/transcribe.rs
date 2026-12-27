@@ -40,7 +40,7 @@ pub async fn transcribe(
 
     let (ws, _) = connect_async(req)
         .await
-        .map_err(|e| format!("Transcription connection failed: {e}"))?;
+        .map_err(|e| format!("Transcription connection failed for {url}: {e}"))?;
     let (mut write, mut read) = ws.split();
 
     let session_update = json!({
@@ -121,6 +121,12 @@ where
 }
 
 /// `{api_base}/v1/audio/transcriptions/realtime?model=…`, forcing the ws scheme.
+const QUERY_ENCODE_SET: &percent_encoding::AsciiSet = &percent_encoding::NON_ALPHANUMERIC
+    .remove(b'-')
+    .remove(b'_')
+    .remove(b'.')
+    .remove(b'~');
+
 fn build_url(api_base: &str, model: &str) -> String {
     let base = api_base.trim_end_matches('/');
     let base = match base.strip_prefix("https://") {
@@ -130,5 +136,20 @@ fn build_url(api_base: &str, model: &str) -> String {
             None => base.to_string(),
         },
     };
+    let model = percent_encoding::utf8_percent_encode(model, QUERY_ENCODE_SET);
     format!("{base}/v1/audio/transcriptions/realtime?model={model}")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::build_url;
+
+    #[test]
+    fn build_url_encodes_the_model_name() {
+        let url = build_url("https://stt.example.com", "Example Model");
+        assert!(url.contains("model=Example%20Model"), "{url}");
+        let url = build_url("https://api.mistral.ai", "voxtral-realtime");
+        assert!(url.starts_with("wss://api.mistral.ai/"), "{url}");
+        assert!(url.contains("model=voxtral-realtime"), "{url}");
+    }
 }

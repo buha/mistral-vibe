@@ -52,6 +52,7 @@ from vibe.core.config.layers.overrides import OverridesLayer
 from vibe.core.config.layers.project import ProjectConfigLayer
 from vibe.core.config.layers.user import SuppliedUserConfigLayer, UserConfigLayer
 from vibe.core.config.orchestrator import ConfigOrchestrator
+from vibe.core.config.vibe_schema import DEFAULT_ACTIVE_TRANSCRIBE_MODEL_CONFIG
 from vibe.core.log_reader import PaginatedLogs
 from vibe.core.skills.models import InstalledSkill, SkillInfo, SkillScope, SkillSource
 from vibe.core.types import Backend
@@ -175,7 +176,29 @@ def project_config_view(
             )
             for model in models
         ],
+        active_transcribe_model=config.active_transcribe_model,
+        default_transcribe_model=DEFAULT_ACTIVE_TRANSCRIBE_MODEL_CONFIG.alias,
+        transcribe_providers=[
+            {
+                "name": provider.name,
+                "apiBase": provider.api_base,
+                "apiKeyEnvVar": provider.api_key_env_var,
+            }
+            for provider in config.transcribe_providers
+        ],
         transcribe_models=[model.alias for model in config.transcribe_models],
+        transcribe_model_options=[
+            {
+                "name": model.name,
+                "provider": model.provider,
+                "alias": model.alias,
+                "language": model.language,
+                "sampleRate": model.sample_rate,
+                "encoding": model.encoding,
+                "targetStreamingDelayMs": model.target_streaming_delay_ms,
+            }
+            for model in config.transcribe_models
+        ],
         tts_models=[model.alias for model in config.tts_models],
         transcription=TranscriptionConfigView(
             model=_project_transcribe_model(transcribe_model),

@@ -253,6 +253,7 @@ fn apply_ready(
     app.voice.mode_enabled = config.voice_mode_enabled;
     app.voice.transcription = config.transcription;
     crate::narrator_manager::apply_runtime(app, &runtime);
+    crate::voice_app::apply_runtime(app, &runtime);
     model_picker::apply_runtime(app, &runtime);
     crate::thinking_picker::apply_runtime(app, &runtime);
     agents::apply_runtime(app, &runtime);

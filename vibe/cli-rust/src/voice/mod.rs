@@ -69,6 +69,21 @@ impl Recording {
     }
 }
 
+fn is_loopback_api_base(api_base: &str) -> bool {
+    let with_scheme = if api_base.contains("://") {
+        api_base.to_owned()
+    } else {
+        format!("ws://{api_base}")
+    };
+    let Ok(url) = url::Url::parse(&with_scheme) else {
+        return false;
+    };
+    matches!(
+        url.host_str(),
+        Some("127.0.0.1" | "localhost" | "::1" | "[::1]")
+    )
+}
+
 /// Start capture + transcription.
 #[cfg(feature = "voice")]
 pub fn start(
@@ -77,15 +92,23 @@ pub fn start(
     peak: Arc<AtomicU32>,
     events: Sender<VoiceEvent>,
 ) -> Result<Recording, String> {
-    let Some(credential) = crate::credentials::resolve_request_credential(
+    let credential = match crate::credentials::resolve_request_credential(
         &cfg.api_key_env_var,
         credential_client.as_deref(),
-    ) else {
-        tracing::warn!(env_var = %cfg.api_key_env_var, "no transcription API key");
-        return Err(format!(
-            "Voice transcription needs an API key: set {}",
-            cfg.api_key_env_var
-        ));
+    ) {
+        Some(credential) => credential,
+        None if is_loopback_api_base(&cfg.api_base) => {
+            // Local providers need no cloud credential; the local server
+            // ignores the authorization header.
+            crate::credentials::RequestCredential::ApiKey(String::new())
+        }
+        None => {
+            tracing::warn!(env_var = %cfg.api_key_env_var, "no transcription API key");
+            return Err(format!(
+                "Voice transcription needs an API key: set {}",
+                cfg.api_key_env_var
+            ));
+        }
     };
 
     let stop = Arc::new(AtomicBool::new(false));
@@ -152,4 +175,18 @@ pub fn start(
     _events: Sender<VoiceEvent>,
 ) -> Result<Recording, String> {
     Err("Voice capture is not available in this build.".to_string())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::is_loopback_api_base;
+
+    #[test]
+    fn loopback_detection_handles_urls_and_hosts() {
+        assert!(is_loopback_api_base("ws://127.0.0.1:8765"));
+        assert!(is_loopback_api_base("127.0.0.1:8765"));
+        assert!(is_loopback_api_base("ws://localhost:8765"));
+        assert!(!is_loopback_api_base("wss://127.0.0.1.example.com"));
+        assert!(!is_loopback_api_base("wss://api.mistral.ai"));
+    }
 }

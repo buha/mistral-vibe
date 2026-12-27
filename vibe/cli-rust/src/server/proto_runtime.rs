@@ -1,6 +1,6 @@
 //! Typed views of `RuntimeSnapshot` and `ConfigView` (app-server `protocol.py`, `config.py`).
 
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use super::{AgentSummary, ApprovalPolicySummary, SessionStats};
@@ -130,6 +130,12 @@ pub struct ConfigView {
     pub crash_reports_enabled: bool,
     #[serde(default, deserialize_with = "crate::utils::json::lenient")]
     pub models: Vec<ModelView>,
+    pub active_transcribe_model: Option<String>,
+    pub default_transcribe_model: Option<String>,
+    #[serde(default, deserialize_with = "crate::utils::json::lenient")]
+    pub transcribe_providers: Vec<TranscribeProviderView>,
+    #[serde(default, deserialize_with = "crate::utils::json::lenient")]
+    pub transcribe_model_options: Vec<TranscribeModelView>,
     pub transcription: Option<AudioView>,
     pub speech: Option<AudioView>,
     #[serde(default, deserialize_with = "crate::utils::json::lenient")]
@@ -169,6 +175,33 @@ pub struct MissingApiKey {
     pub env_var: String,
 }
 
+/// One configured transcription provider, as sent by the app server.
+#[derive(Debug, Clone, Default, Deserialize, Serialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct TranscribeProviderView {
+    pub name: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub api_base: Option<String>,
+    pub api_key_env_var: String,
+}
+
+/// One configured transcription model and the provider it uses.
+#[derive(Debug, Clone, Default, Deserialize, Serialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct TranscribeModelView {
+    pub name: String,
+    pub provider: String,
+    pub alias: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub language: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub sample_rate: Option<u32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub encoding: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub target_streaming_delay_ms: Option<u64>,
+}
+
 /// `TranscriptionConfigView` or `SpeechConfigView`: a model and its provider.
 #[derive(Debug, Clone, Default, Deserialize)]
 #[serde(default)]
@@ -183,14 +216,18 @@ pub struct AudioModelView {
     pub name: Option<String>,
     pub voice: Option<String>,
     pub response_format: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub sample_rate: Option<u32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub encoding: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub target_streaming_delay_ms: Option<u64>,
 }
 
 #[derive(Debug, Clone, Default, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct AudioProviderView {
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub api_base: Option<String>,
     pub api_key_env_var: String,
 }
